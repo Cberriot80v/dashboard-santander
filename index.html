@@ -974,6 +974,15 @@ $('#file').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)r
 $('#fMes').addEventListener('change',()=>{refreshDays();render();});
 ['#meta','#minop','#mingest'].forEach(s=>$(s).addEventListener('change',render));
 $('#search').addEventListener('input',render);$('#inbSearch').addEventListener('input',render);
+/* ===== Personas excluidas del dashboard, como asesor/gestor o como coordinador (todas las vistas, PDA y exportaciones) ===== */
+const EXCLUIR=['Nuria Collado','Giomar Delgado','Guiomar Delgado'];
+(function(){
+  const tk=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().split(/[^a-zñ]+/).filter(Boolean);
+  const EX=EXCLUIR.map(tk);
+  window.esExcluido=n=>{const t=new Set(tk(n));return !!t.size&&EX.some(e=>e.every(w=>t.has(w)));};
+  const _ps=parseSheet;parseSheet=function(text){const p=_ps(text);const n=p.rows.length;p.rows=p.rows.filter(r=>!esExcluido(r.a)&&!esExcluido(r.c));p.excluidos=n-p.rows.length;return p;};
+  const _pi=parseInb;parseInb=function(text){const p=_pi(text);if(p&&Array.isArray(p.rows))p.rows=p.rows.filter(r=>!esExcluido(r.g)&&!esExcluido(r.sup));return p;};
+})();
 (function init(){const m=store.get('santander.meta',null),n=store.get('santander.minop',null),x=store.get('santander.mingest',null);if(m)$('#meta').value=m;if(n)$('#minop').value=n;if(x)$('#mingest').value=x;renderRoutine();load();loadInb();setInterval(()=>{load();loadInb();},REFRESH_MS);})();
 </script>
 <script>
