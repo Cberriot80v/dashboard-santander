@@ -204,7 +204,68 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
  #pdaTab select,#pdaTab input:not([type=checkbox]){max-width:100%;min-width:0}
  #pGes{width:100%}
 }
-</style></head><body>
+.secnav{display:flex;gap:8px;flex-wrap:wrap;position:sticky;top:0;z-index:5;background:var(--bg);padding:10px 0;margin:-4px 0 4px}
+.secnav button{font:inherit;font-size:13.5px;font-weight:600;padding:8px 14px;border-radius:999px;border:1px solid var(--line);background:var(--surface);color:var(--ink);cursor:pointer}
+.secnav button[aria-pressed="true"]{background:var(--ink);color:var(--surface);border-color:var(--ink)}
+.sec-off{display:none!important}
+.tabs-in .logout{margin-left:auto;font-size:13px;color:var(--muted)}
+@media (max-width:700px){.secnav{flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch}.secnav button{flex:0 0 auto}}
+</style>
+<script>
+/* Acceso con usuario y contraseña. Solo evita miradas casuales: es una página pública. */
+window.AUTH_H='3e5897fc4ecbd042c085e5ee21f2c267845743db688adcec7e6a2212aa6b935b';
+(function(){var t=null;try{t=localStorage.getItem('santander.auth')||sessionStorage.getItem('santander.auth');}catch(e){}
+  if(t!==window.AUTH_H)document.documentElement.classList.add('locked');})();
+</script>
+<style>
+html.locked body>*:not(#loginGate){display:none!important}
+#loginGate{display:none}
+html.locked #loginGate{display:flex;min-height:100vh;min-height:100dvh;align-items:center;justify-content:center;padding:20px;background:var(--bg,#f1f1f1)}
+.lg-card{width:100%;max-width:380px;background:var(--surface,#fff);border:1px solid var(--line,#e2e2e2);border-radius:14px;overflow:hidden;box-shadow:0 10px 30px rgba(0,0,0,.08)}
+.lg-top{background:#ec0000;color:#fff;padding:20px 22px}
+.lg-top small{display:block;font-size:11px;letter-spacing:.12em;font-weight:700;opacity:.9}
+.lg-top b{display:block;font-size:20px;margin-top:4px}
+.lg-body{padding:20px 22px;display:flex;flex-direction:column;gap:12px}
+.lg-body label{display:flex;flex-direction:column;gap:5px;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--muted,#5f6368)}
+.lg-body input[type=text],.lg-body input[type=password]{font:inherit;font-size:16px;padding:11px 12px;border:1px solid var(--line,#ccc);border-radius:8px;background:var(--surface,#fff);color:var(--ink,#1b1b1b);text-transform:none;letter-spacing:0;font-weight:400}
+.lg-body .rem{flex-direction:row;align-items:center;gap:8px;text-transform:none;letter-spacing:0;font-weight:500;font-size:14px}
+.lg-body button{font:inherit;font-size:16px;font-weight:700;padding:12px;border:0;border-radius:8px;background:#1b1b1b;color:#fff;cursor:pointer}
+.lg-err{color:#b3261e;font-size:13.5px;min-height:18px}
+</style>
+</head><body>
+<div id="loginGate"><form class="lg-card" id="lgForm" autocomplete="on">
+  <div class="lg-top"><small>BANCO SANTANDER</small><b>Ofrecimiento Comercial</b></div>
+  <div class="lg-body">
+    <label>Usuario<input type="text" id="lgUser" autocomplete="username" autocapitalize="none" spellcheck="false" required></label>
+    <label>Contraseña<input type="password" id="lgPass" autocomplete="current-password" required></label>
+    <label class="rem"><input type="checkbox" id="lgRem" checked> Recordarme en este equipo</label>
+    <button type="submit">Ingresar</button>
+    <div class="lg-err" id="lgErr" role="alert"></div>
+  </div>
+</form></div>
+<script>
+(function(){
+function sha256hex(str){ // respaldo si el navegador no tiene crypto.subtle
+  function r(n,x){return(x>>>n)|(x<<(32-n));}
+  var K=[],H=[],p=2,c=0;function isP(n){for(var f=2;f*f<=n;f++)if(n%f===0)return false;return true;}
+  while(c<64){if(isP(p)){if(c<8)H[c]=(Math.pow(p,.5)*4294967296)|0;K[c]=(Math.pow(p,1/3)*4294967296)|0;c++;}p++;}
+  var b=unescape(encodeURIComponent(str)),l=b.length*8,w=[],i;b+='\x80';while(b.length%64-56)b+='\x00';
+  for(i=0;i<b.length;i++)w[i>>2]|=b.charCodeAt(i)<<((3-i)%4*8);w[w.length]=(l/4294967296)|0;w[w.length]=l;
+  for(var j=0;j<w.length;j+=16){var W=w.slice(j,j+16),a=H.slice(0);for(i=0;i<64;i++){if(i>=16){var x=W[i-15],y=W[i-2];W[i]=(W[i-16]+(r(7,x)^r(18,x)^(x>>>3))+W[i-7]+(r(17,y)^r(19,y)^(y>>>10)))|0;}
+    var t1=a[7]+(r(6,a[4])^r(11,a[4])^r(25,a[4]))+((a[4]&a[5])^(~a[4]&a[6]))+K[i]+W[i],t2=(r(2,a[0])^r(13,a[0])^r(22,a[0]))+((a[0]&a[1])^(a[0]&a[2])^(a[1]&a[2]));a=[(t1+t2)|0].concat(a);a[4]=(a[4]+t1)|0;a.pop();}
+    for(i=0;i<8;i++)H[i]=(H[i]+a[i])|0;}
+  return H.map(function(v){return('00000000'+(v>>>0).toString(16)).slice(-8);}).join('');}
+async function hash(s){try{if(window.crypto&&crypto.subtle){var d=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s));return Array.from(new Uint8Array(d)).map(function(b){return b.toString(16).padStart(2,'0');}).join('');}}catch(e){}return sha256hex(s);}
+var f=document.getElementById('lgForm');if(!f)return;
+f.addEventListener('submit',async function(e){e.preventDefault();var u=document.getElementById('lgUser').value.trim().toLowerCase(),p=document.getElementById('lgPass').value;
+  var h=await hash(u+':'+p);
+  if(h===window.AUTH_H){try{(document.getElementById('lgRem').checked?localStorage:sessionStorage).setItem('santander.auth',h);}catch(e){}
+    document.documentElement.classList.remove('locked');window.scrollTo(0,0);window.dispatchEvent(new Event('resize'));}
+  else{document.getElementById('lgErr').textContent='Usuario o contraseña incorrectos.';document.getElementById('lgPass').value='';document.getElementById('lgPass').focus();}});
+if(document.documentElement.classList.contains('locked'))setTimeout(function(){var u=document.getElementById('lgUser');if(u)u.focus();},50);
+})();
+</script>
+
 <header class="band"><div class="band-in">
   <div>
     <div class="eyebrow">Seguimiento de carlos y alexandra</div>
@@ -1755,6 +1816,33 @@ $('#fImpFile').addEventListener('change',async e=>{const f=e.target.files[0];if(
       if(cur[k])cur[k].sort((a,b)=>a.ts.localeCompare(b.ts));}
     store.set(FIRK,cur);refreshFirma();fMsg(n?'Se cargaron '+n+' firmas nuevas.':'El respaldo no tenía firmas nuevas.');}
   catch(err){fMsg('No se pudo leer el respaldo: '+err.message,true);}e.target.value='';});
+})();
+</script>
+<script>
+/* ===== Secciones del dashboard + acceso con usuario ===== */
+(function(){
+const $=s=>document.querySelector(s);
+/* --- Secciones: ordena las tarjetas existentes sin quitar contenido --- */
+const SEC=[['res','Resumen'],['of','Ofrecimiento'],['as','Asesores y coordinadores'],['inb','Llamadas PRECON y NBC'],['all','Ver todo']];
+const MAP=[[/^Evolutivo por día|^Resumen por día|^% de ofrecimiento por coordinador|^Embudo|^Importe por canal/,'of'],
+  [/^Mapa de asesores|^Resumen por coordinador|^Ranking de asesores|^Oportunidades perdidas/,'as'],
+  [/^Llamadas entrantes|^Evolutivo del % gestionado|^Gestores con más PRECON|^Por día|^Por semana|^Por coordinador|^Por gestor|^Por tipo de gestión|^Motivos/,'inb']];
+const main=document.querySelector('.wrap:not(#pdaTab)'),filters=main&&main.querySelector('.filters');
+if(main&&filters){
+  ['#hero','#insights','#kpis'].forEach(s=>{const e=$(s);if(e)e.dataset.sec='res';});
+  main.querySelectorAll('.grid > .card').forEach(c=>{const h=(c.querySelector('h2')||{}).textContent||'';const m=MAP.find(x=>x[0].test(h.trim()));c.dataset.sec=m?m[1]:'of';});
+  const nav=document.createElement('nav');nav.className='secnav';nav.setAttribute('aria-label','Secciones del dashboard');
+  nav.innerHTML=SEC.map(([k,l])=>`<button type="button" data-k="${k}">${l}</button>`).join('');
+  filters.after(nav);
+  const set=k=>{nav.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.k===k)));
+    main.querySelectorAll('[data-sec]').forEach(e=>e.classList.toggle('sec-off',k!=='all'&&e.dataset.sec!==k));try{localStorage.setItem('santander.sec',k);}catch(e){}};
+  nav.addEventListener('click',e=>{const b=e.target.closest('button');if(b){set(b.dataset.k);nav.scrollIntoView({block:'start',behavior:'smooth'});}});
+  let k0='res';try{k0=localStorage.getItem('santander.sec')||'res';}catch(e){}set(SEC.some(s=>s[0]===k0)?k0:'res');
+}
+/* --- Cerrar sesión --- */
+const tb=document.querySelector('.tabs-in');
+if(tb){const b=document.createElement('button');b.type='button';b.className='logout';b.textContent='Cerrar sesión';
+  b.onclick=()=>{try{localStorage.removeItem('santander.auth');sessionStorage.removeItem('santander.auth');}catch(e){}location.reload();};tb.appendChild(b);}
 })();
 </script>
 </body></html>
