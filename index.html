@@ -287,7 +287,7 @@ if(document.documentElement.classList.contains('locked'))setTimeout(function(){v
   <div class="filters">
     <label>Mes<select id="fMes"></select></label>
     <label>Coordinador<select id="fCoord"></select></label>
-    <label>Día<select id="fDia"></select></label>
+    <label>Día<select id="fDia" autocomplete="off"></select></label>
     <label>Meta % ofrecimiento<input id="meta" type="number" min="1" max="100" value="80"></label>
     <label>Mín. llamadas con PRECON/NBC (PDA)<input id="minop" type="number" min="1" max="500" value="10"></label>
     <label>Mín. % gestionado (PDA)<input id="mingest" type="number" min="1" max="100" value="80"></label>
@@ -567,7 +567,12 @@ function refreshFilters(first){
   if(first&&months.length)$('#fMes').value=months[months.length-1];
   const coords=[...new Set(S.rows.map(r=>r.c))].sort();
   setOptions($('#fCoord'),[['','Todos los coordinadores'],...coords.map(c=>[c,shortC(c)])],true);
+  // Abre en el último día con datos y, si se estaba viendo el último día, avanza solo cuando llegan días nuevos.
+  const fd=$('#fDia');
   refreshDays();
+  const dias=[...fd.options].map(o=>o.value).filter(Boolean),last=dias[dias.length-1]||'';
+  if(last&&(first||!S.diaManual))fd.value=last;
+  S.lastDay=last;
 }
 function refreshDays(){
   const m=$('#fMes').value;
@@ -938,7 +943,7 @@ $('#btnCsv').onclick=()=>{const sv=store.get('santander.pda',{});
 $('#btnPrint').onclick=()=>window.print();
 
 function showErr(m){const e=$('#errBox');e.hidden=!m;e.textContent=m||'';}
-function apply(p,src){S={rows:p.rows,bajas:p.bajas,src,at:new Date()};showErr('');refreshFilters(!S.hadFirst);S.hadFirst=true;render();
+function apply(p,src){S={rows:p.rows,bajas:p.bajas,src,at:new Date(),lastDay:S.lastDay,diaManual:S.diaManual,hadFirst:S.hadFirst};showErr('');refreshFilters(!S.hadFirst);S.hadFirst=true;render();
   $('#status').textContent='Actualizado '+S.at.toLocaleTimeString('es-PE',{hour:'2-digit',minute:'2-digit'})+' · '+src+' · '+fmt(p.rows.length)+' registros';}
 async function load(){
   $('#status').textContent='Actualizando datos…';let errs=[];
@@ -970,8 +975,9 @@ async function loadInb(){
 $('#btnRef').onclick=()=>{load();loadInb();};$('#btnLoad').onclick=()=>$('#file').click();
 $('#file').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;
   try{const p=parseSheet(await f.text());if(!p.rows.length)throw new Error('No hay filas con actividad.');apply(p,'Archivo '+f.name);}catch(err){showErr('No se pudo leer el archivo: '+err.message);}e.target.value='';});
+$('#fDia').addEventListener('change',()=>{S.diaManual=$('#fDia').value!==S.lastDay;});
 ['#fCoord','#fDia','#qMetric','#qFilter'].forEach(s=>$(s).addEventListener('change',render));
-$('#fMes').addEventListener('change',()=>{refreshDays();render();});
+$('#fMes').addEventListener('change',()=>{refreshDays();S.diaManual=$('#fDia').value!==S.lastDay;render();});
 ['#meta','#minop','#mingest'].forEach(s=>$(s).addEventListener('change',render));
 $('#search').addEventListener('input',render);$('#inbSearch').addEventListener('input',render);
 /* ===== Personas excluidas del dashboard, como asesor/gestor o como coordinador (todas las vistas, PDA y exportaciones) ===== */
